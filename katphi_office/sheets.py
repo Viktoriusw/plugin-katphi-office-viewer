@@ -8,6 +8,7 @@ muestran con su último valor calculado, "f" lleva la fórmula).
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import csv
 import datetime as _dt
 import io
@@ -23,7 +24,7 @@ MAX_CELLS = 2_000_000
 def _fmt_number(value, number_format: str = "") -> str:
     nf = (number_format or "").lower()
     if isinstance(value, bool):
-        return "VERDADERO" if value else "FALSO"
+        return tr("VERDADERO") if value else tr("FALSO")
     if "%" in nf:
         decimals = len(nf.split(".")[1].split("%")[0]) if "." in nf else 0
         return f"{value * 100:.{decimals}f}%"
@@ -166,7 +167,7 @@ def load_xlsx(path: str) -> dict:
                        "colWidths": widths, "truncated": truncated,
                        "hidden": ws.sheet_state != "visible"})
         if truncated:
-            warnings.append(f"La hoja «{ws.title}» se muestra hasta {max_r} filas y {max_c} columnas")
+            warnings.append(tr("La hoja «{title}» se muestra hasta {max_r} filas y {max_c} columnas", title=ws.title, max_r=max_r, max_c=max_c))
     wb_vals.close()
     if wb_forms is not None:
         wb_forms.close()
@@ -239,7 +240,7 @@ def load_ods(path: str) -> dict:
         sheets.append({"name": name, "rows": rows, "merges": merges, "colWidths": [],
                        "truncated": truncated, "hidden": False})
         if truncated:
-            warnings.append(f"La hoja «{name}» se muestra recortada")
+            warnings.append(tr("La hoja «{name}» se muestra recortada", name=name))
     return {"kind": "sheets", "sheets": sheets, "warnings": warnings}
 
 
@@ -266,9 +267,9 @@ def load_csv(path: str, delimiter: str = None) -> dict:
             truncated = True
             break
         rows.append([{"v": v, "t": "s"} if v else None for v in row[:MAX_COLS]])
-    warnings = [f"Se muestran las primeras {MAX_ROWS} filas"] if truncated else []
+    warnings = [tr("Se muestran las primeras {MAX_ROWS} filas", MAX_ROWS=MAX_ROWS)] if truncated else []
     return {"kind": "sheets", "warnings": warnings,
-            "sheets": [{"name": "Hoja1", "rows": rows, "merges": [], "colWidths": [],
+            "sheets": [{"name": tr("Hoja1"), "rows": rows, "merges": [], "colWidths": [],
                         "truncated": truncated, "hidden": False}]}
 
 
@@ -281,4 +282,4 @@ def load(path: str, fmt: str) -> dict:
         return load_csv(path, "\t")
     if fmt == "csv":
         return load_csv(path)
-    raise ValueError(f"Formato de hoja no soportado: {fmt}")
+    raise ValueError(tr("Formato de hoja no soportado: {fmt}", fmt=fmt))

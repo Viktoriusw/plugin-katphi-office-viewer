@@ -8,6 +8,7 @@ aparte; al terminar se avisa al hilo principal con una señal.
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import json
 import logging
 import os
@@ -78,14 +79,12 @@ def build_model(session: DocumentSession) -> dict:
             session.converted_from = fmt
             fmt = target.lstrip(".")
             session.fmt = fmt
-            warnings.append(f"Archivo .{session.converted_from} convertido con LibreOffice "
-                            f"para verlo; para editarlo se guardaría como .{fmt}.")
+            warnings.append(tr("Archivo .{converted_from} convertido con LibreOffice para verlo; para editarlo se guardaría como .{fmt}.", converted_from=session.converted_from, fmt=fmt))
         elif fmt != "rtf":
             raise UnsafeDocument(
-                f"Los archivos .{fmt} (formato antiguo de Office) necesitan LibreOffice "
-                "instalado para abrirse aquí. Puedes abrirlo con la aplicación del sistema.")
+                tr("Los archivos .{fmt} (formato antiguo de Office) necesitan LibreOffice instalado para abrirse aquí. Puedes abrirlo con la aplicación del sistema.", fmt=fmt))
     if det.macros:
-        warnings.append("El documento contiene macros. Katphi nunca las ejecuta.")
+        warnings.append(tr("El documento contiene macros. Katphi nunca las ejecuta."))
 
     if session.family == "pdf":
         model = {"kind": "pdf"}
@@ -160,7 +159,7 @@ class SessionStore:
         except Exception as e:
             logger.exception("[office] Error abriendo %s", session.path)
             session.status = "error"
-            session.error = f"No se pudo abrir el archivo ({type(e).__name__}: {e})"
+            session.error = tr("No se pudo abrir el archivo ({name__}: {e})", name__=type(e).__name__, e=e)
         self.notifier.finished.emit(session.token)
 
     def close(self, token: str) -> None:

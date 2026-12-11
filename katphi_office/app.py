@@ -12,6 +12,7 @@ Rutas del host:
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import base64
 import json
 import logging
@@ -27,9 +28,9 @@ from .sessions import STORE
 
 logger = logging.getLogger(__name__)
 
-_FILTER = ("Documentos (*.pdf *.docx *.docm *.odt *.doc *.rtf *.txt *.md "
+_FILTER = (tr("Documentos (*.pdf *.docx *.docm *.odt *.doc *.rtf *.txt *.md "
            "*.xlsx *.xlsm *.ods *.xls *.csv *.tsv *.pptx *.pptm *.odp *.ppt);;"
-           "Todos los archivos (*)")
+           "Todos los archivos (*)"))
 _RECENTS_KEY = "recent_files"
 _MAX_RECENTS = 15
 
@@ -73,10 +74,36 @@ def unregister_mount(prefix: str) -> None:
     _mounts.pop(prefix.strip("/"), None)
 
 
+# Textos de web/viewer.js (L('...')); se traducen con tr() en /i18n.js.
+JS_TEXTS = ['Abrir con la aplicación del sistema', 'Hoja de cálculo', 'Documento', 'Presentación', 'Solo lectura', 'Editar con Katphi Office', 'La edición se instala con el plugin Katphi Office (premium) desde la tienda de plugins', 'La edición de documentos de texto y presentaciones aún no está disponible', 'Imprimir (Ctrl+P)', 'Guardar una copia', 'Abriendo documento…', 'No se pudo abrir el documento', 'No se pudo leer el documento', 'Error al mostrar el documento: ', 'Alejar', 'Acercar', 'El libro no tiene hojas visibles', 'Abriendo el editor de hojas…', 'Diapositiva anterior', 'Diapositiva siguiente', 'Presentar (F5)', 'La presentación no tiene diapositivas', 'Buscar', 'Página anterior', 'Página siguiente', 'Ajustar al ancho', 'Hay cambios sin guardar en las anotaciones. Se guardarán antes de continuar. ¿Seguir?', 'Editar PDF', 'Seleccionar', 'Añadir texto', 'Dibujar o firmar a mano', 'Resaltar texto', 'Insertar imagen o firma escaneada', 'Guardar (Ctrl+S)', 'Guardar como…', 'Girar la página actual', 'Eliminar la página actual', 'Extraer páginas a un PDF nuevo', 'Añadir páginas de otros PDF al final',
+            # editor de hojas (plugin office_suite)
+            'No se pudo abrir el libro en el editor', 'Guardar como… (.xlsx o .csv)']
+
+
+def _i18n_js() -> bytes:
+    """window.KATPHI_I18N con los textos del visor en el idioma del navegador."""
+    try:
+        from i18n import get_language
+        lang = get_language()
+    except ImportError:
+        lang = "es"
+    table = {t: tr(t) for t in JS_TEXTS}
+    table = {k: v for k, v in table.items() if v != k}
+    js = ("window.KATPHI_I18N = " + json.dumps(table, ensure_ascii=False) + ";\n"
+          "document.documentElement.lang = " + json.dumps(lang) + ";\n"
+          "document.addEventListener('DOMContentLoaded', () => {\n"
+          "  const st = document.getElementById('state');\n"
+          "  if (st && window.KATPHI_I18N[st.textContent]) st.textContent = window.KATPHI_I18N[st.textContent];\n"
+          "});\n")
+    return js.encode("utf-8")
+
+
 def _dynamic(path: str, job):
     """Contenido generado del host office (None → archivos estáticos)."""
     if path == "/qwebchannel.js":
         return "text/javascript", _qwebchannel_js()
+    if path == "/i18n.js":
+        return "text/javascript", _i18n_js()
     parts = path.strip("/").split("/")
     if parts and parts[0] in _mounts and len(parts) > 1:
         import app_scheme
@@ -119,7 +146,7 @@ class OfficeBridge(QObject):
     @Slot(str, result=str)
     def status(self, token: str) -> str:
         s = self._session(token)
-        return json.dumps(s.meta() if s else {"status": "error", "error": "Documento cerrado"})
+        return json.dumps(s.meta() if s else {"status": "error", "error": tr("Documento cerrado")})
 
     @Slot(str, result=str)
     def capabilities(self, token: str) -> str:
@@ -161,12 +188,12 @@ class OfficeBridge(QObject):
         if s is None:
             return
         dest, _ = QFileDialog.getSaveFileName(
-            self._browser, "Guardar una copia", os.path.join(os.path.expanduser("~"), s.name))
+            self._browser, tr("Guardar una copia"), os.path.join(os.path.expanduser("~"), s.name))
         if dest and os.path.abspath(dest) != s.path:
             try:
                 shutil.copyfile(s.path, dest)
             except OSError as e:
-                QMessageBox.warning(self._browser, "Katphi Office", f"No se pudo guardar: {e}")
+                QMessageBox.warning(self._browser, tr("Katphi Office"), tr("No se pudo guardar: {e}", e=e))
 
     @Slot()
     def openStore(self) -> None:
@@ -196,11 +223,11 @@ class OfficeBridge(QObject):
         s = self._session(token)
         handler = capabilities.get("pdf_edit")
         if s is None or handler is None or s.family != "pdf":
-            return json.dumps({"ok": False, "error": "Edición de PDF no disponible"})
+            return json.dumps({"ok": False, "error": tr("Edición de PDF no disponible")})
         try:
             data = base64.b64decode(data_b64, validate=True)
         except Exception:
-            return json.dumps({"ok": False, "error": "Datos no válidos"})
+            return json.dumps({"ok": False, "error": tr("Datos no válidos")})
         return json.dumps(handler.save(s, data, bool(save_as), self._browser))
 
     @Slot(str, result=str)
@@ -208,7 +235,7 @@ class OfficeBridge(QObject):
         s = self._session(token)
         handler = capabilities.get("sheets_edit")
         if s is None or handler is None or s.family != "sheets":
-            return json.dumps({"ok": False, "error": "Edición de hojas no disponible"})
+            return json.dumps({"ok": False, "error": tr("Edición de hojas no disponible")})
         return json.dumps(handler.load(s), ensure_ascii=False, separators=(",", ":"))
 
     @Slot(str, str, bool, result=str)
@@ -216,7 +243,7 @@ class OfficeBridge(QObject):
         s = self._session(token)
         handler = capabilities.get("sheets_edit")
         if s is None or handler is None or s.family != "sheets":
-            return json.dumps({"ok": False, "error": "Edición de hojas no disponible"})
+            return json.dumps({"ok": False, "error": tr("Edición de hojas no disponible")})
         result = handler.save(s, payload, bool(save_as), self._browser)
         if result.get("ok"):
             self.setDirty(token, False)
@@ -228,13 +255,13 @@ class OfficeBridge(QObject):
         s = self._session(token)
         handler = capabilities.get("pdf_pages")
         if s is None or handler is None or s.family != "pdf":
-            return json.dumps({"ok": False, "error": "Operaciones de página no disponibles"})
+            return json.dumps({"ok": False, "error": tr("Operaciones de página no disponibles")})
         try:
             op = json.loads(op_json)
         except ValueError:
-            return json.dumps({"ok": False, "error": "Operación no válida"})
+            return json.dumps({"ok": False, "error": tr("Operación no válida")})
         if not isinstance(op, dict):
-            return json.dumps({"ok": False, "error": "Operación no válida"})
+            return json.dumps({"ok": False, "error": tr("Operación no válida")})
         return json.dumps(handler.page_op(s, op, self._browser))
 
 
@@ -325,7 +352,7 @@ def new_document(main_window, family: str = "sheets") -> bool:
     if family != "sheets" or capabilities.get("sheets_edit") is None:
         return False
     n = 1 + sum(1 for s in STORE.sessions() if s.extra.get("new"))
-    session = STORE.create_new(f"Libro{n}.xlsx", "sheets", "xlsx", private=_private_mode())
+    session = STORE.create_new(tr("Libro{n}.xlsx", n=n), "sheets", "xlsx", private=_private_mode())
     return _open_session(main_window, session)
 
 
@@ -348,8 +375,8 @@ def _open_session(main_window, session) -> bool:
     def on_close():
         if session.dirty:
             ans = QMessageBox.question(
-                main_window, "Katphi Office",
-                f"«{session.name}» tiene cambios sin guardar. ¿Cerrar y descartarlos?",
+                main_window, tr("Katphi Office"),
+                tr("«{name}» tiene cambios sin guardar. ¿Cerrar y descartarlos?", name=session.name),
                 QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Cancel)
             if ans != QMessageBox.Discard:
                 return False
@@ -377,7 +404,7 @@ def _open_session(main_window, session) -> bool:
 
 def ask_open(main_window) -> None:
     start = recent_files()[0] if recent_files() else os.path.expanduser("~")
-    paths, _ = QFileDialog.getOpenFileNames(main_window, "Abrir documento",
+    paths, _ = QFileDialog.getOpenFileNames(main_window, tr("Abrir documento"),
                                             os.path.dirname(start) if os.path.isfile(start) else start,
                                             _FILTER)
     for p in paths:

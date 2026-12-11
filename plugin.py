@@ -8,6 +8,12 @@ del navegador (katphi-app://office/). Los formatos antiguos (.doc, .xls,
 añade el plugin premium office_suite.
 """
 
+try:
+    from office_viewer_i18n import tr
+except ImportError:  # carpeta del plugin aún fuera de sys.path
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    from office_viewer_i18n import tr
 import os
 import sys
 
@@ -39,7 +45,7 @@ class OfficeViewerPlugin(PluginBase):
             name="Katphi Office (visor)",
             version="1.0.0",
             author="Katphi Team",
-            description="Visor de PDF, documentos, hojas de cálculo y presentaciones",
+            description=tr("Visor de PDF, documentos, hojas de cálculo y presentaciones"),
             permissions=["file_system", "ui_modification"],
             tags=["office", "pdf", "docx", "xlsx", "pptx", "viewer"],
             min_browser_version="3.6.0",
@@ -58,7 +64,7 @@ class OfficeViewerPlugin(PluginBase):
 
         if hasattr(browser_instance, "_make_strip_action"):
             self.sidebar_action = browser_instance._make_strip_action(
-                "file-text", "Katphi Office: abrir documento", self.show_menu)
+                "file-text", tr("Katphi Office: abrir documento"), self.show_menu)
 
         self._shortcut = QShortcut(QKeySequence(SHORTCUT), browser_instance)
         self._shortcut.setContext(Qt.ApplicationShortcut)
@@ -69,16 +75,16 @@ class OfficeViewerPlugin(PluginBase):
         """Abrir… y archivos recientes."""
         from katphi_office import app
         menu = QMenu(self.browser)
-        open_act = menu.addAction(f"Abrir documento…  ({SHORTCUT})")
+        open_act = menu.addAction(tr("Abrir documento…  ({SHORTCUT})", SHORTCUT=SHORTCUT))
         open_act.triggered.connect(lambda: app.ask_open(self.browser))
         from katphi_office import capabilities
         if capabilities.get("sheets_edit") is not None:     # Katphi Office premium
-            new_act = menu.addAction("Nueva hoja de cálculo")
+            new_act = menu.addAction(tr("Nueva hoja de cálculo"))
             new_act.triggered.connect(lambda: app.new_document(self.browser, "sheets"))
         recents = app.recent_files()
         if recents:
             menu.addSeparator()
-            head = menu.addAction("Recientes")
+            head = menu.addAction(tr("Recientes"))
             head.setEnabled(False)
             for path in recents[:10]:
                 act = menu.addAction(os.path.basename(path).replace("&", "&&"))

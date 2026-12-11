@@ -5,6 +5,7 @@ renombrado a .xlsx se rechaza.
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import os
 import zipfile
 from dataclasses import dataclass
@@ -70,7 +71,7 @@ def detect(path: str) -> Detected:
     """Tipo real del archivo. Lanza UnsafeDocument si no es un formato soportado."""
     size = os.path.getsize(path)
     if size > MAX_FILE_SIZE:
-        raise UnsafeDocument("El archivo es demasiado grande para abrirlo aquí")
+        raise UnsafeDocument(tr("El archivo es demasiado grande para abrirlo aquí"))
     ext = os.path.splitext(path)[1].lower()
     with open(path, "rb") as f:
         head = f.read(2048)
@@ -89,13 +90,13 @@ def detect(path: str) -> Detected:
                         fam, fmt = _ODF_MIMES[mime]
                         return Detected(fam, fmt)
         except zipfile.BadZipFile as e:
-            raise UnsafeDocument(f"El archivo está dañado ({e})") from e
-        raise UnsafeDocument("Archivo ZIP que no es un documento de Office")
+            raise UnsafeDocument(tr("El archivo está dañado ({e})", e=e)) from e
+        raise UnsafeDocument(tr("Archivo ZIP que no es un documento de Office"))
     if head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
         # OLE2: Word/Excel/PowerPoint 97-2003; la extensión dice cuál
         if ext in (".doc", ".xls", ".ppt"):
             return Detected(EXTENSIONS[ext], ext[1:])
-        raise UnsafeDocument("Documento de Office antiguo de tipo desconocido")
+        raise UnsafeDocument(tr("Documento de Office antiguo de tipo desconocido"))
     if head.lstrip().startswith(b"{\\rtf"):
         return Detected("document", "rtf")
 

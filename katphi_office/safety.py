@@ -4,6 +4,7 @@ con entidades (XXE, "billion laughs").
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import zipfile
 
 # Límites (un .xlsx de 100.000 filas real ronda 20-60 MB descomprimido)
@@ -22,25 +23,25 @@ def check_zip(path: str) -> zipfile.ZipFile:
     try:
         zf = zipfile.ZipFile(path)
     except zipfile.BadZipFile as e:
-        raise UnsafeDocument(f"El archivo está dañado ({e})") from e
+        raise UnsafeDocument(tr("El archivo está dañado ({e})", e=e)) from e
     infos = zf.infolist()
     if len(infos) > MAX_ENTRIES:
         zf.close()
-        raise UnsafeDocument("El archivo tiene demasiadas partes internas")
+        raise UnsafeDocument(tr("El archivo tiene demasiadas partes internas"))
     total = 0
     for info in infos:
         name = info.filename
         if name.startswith(("/", "\\")) or ".." in name.replace("\\", "/").split("/"):
             zf.close()
-            raise UnsafeDocument("El archivo contiene rutas internas no válidas")
+            raise UnsafeDocument(tr("El archivo contiene rutas internas no válidas"))
         total += info.file_size
         if info.compress_size and info.file_size / info.compress_size > MAX_RATIO \
                 and info.file_size > 10 * 1024 * 1024:
             zf.close()
-            raise UnsafeDocument("El archivo parece una bomba ZIP (compresión anómala)")
+            raise UnsafeDocument(tr("El archivo parece una bomba ZIP (compresión anómala)"))
     if total > MAX_UNCOMPRESSED:
         zf.close()
-        raise UnsafeDocument("El archivo descomprimido es demasiado grande")
+        raise UnsafeDocument(tr("El archivo descomprimido es demasiado grande"))
     return zf
 
 

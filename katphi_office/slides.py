@@ -10,6 +10,7 @@ El texto va como datos; el visor lo inserta con textContent.
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import base64
 
 from .safety import check_zip
@@ -132,7 +133,7 @@ def load_pptx(path: str) -> dict:
     slides, warnings = [], []
     for i, slide in enumerate(prs.slides):
         if i >= MAX_SLIDES:
-            warnings.append(f"Se muestran las primeras {MAX_SLIDES} diapositivas")
+            warnings.append(tr("Se muestran las primeras {MAX_SLIDES} diapositivas", MAX_SLIDES=MAX_SLIDES))
             break
         shapes = []
         for shape in slide.shapes:
@@ -158,4 +159,4 @@ def load_pptx(path: str) -> dict:
 def load(path: str, fmt: str) -> dict:
     if fmt in ("pptx", "pptm"):
         return load_pptx(path)
-    raise ValueError(f"Formato de presentación no soportado: {fmt}")
+    raise ValueError(tr("Formato de presentación no soportado: {fmt}", fmt=fmt))

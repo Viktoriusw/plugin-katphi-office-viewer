@@ -9,6 +9,7 @@ Modelo: {"kind": "document", "html": str, "warnings": [...], "text_len": int}
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import base64
 import re
 from html import escape
@@ -219,7 +220,7 @@ def load_docx(path: str) -> dict:
         html_out += f'<footer class="doc-footer">{footer}</footer>'
     warnings = []
     if "img" in r.warnings:
-        warnings.append("Algunas imágenes muy grandes no se muestran")
+        warnings.append(tr("Algunas imágenes muy grandes no se muestran"))
     text_len = sum(len(p.text) for p in document.paragraphs)
     return {"kind": "document", "html": html_out, "warnings": warnings, "text_len": text_len}
 
@@ -328,7 +329,7 @@ def _read_text(path: str) -> str:
 
 def load_txt(path: str) -> dict:
     text = _read_text(path)
-    return {"kind": "document", "html": f'<pre class="plain">{escape(text)}</pre>',
+    return {"kind": "document", "html": tr("<pre class=\"plain\">{value}</pre>", value=escape(text)),
             "warnings": [], "text_len": len(text)}
 
 
@@ -360,7 +361,7 @@ def load_md(path: str) -> dict:
     for line in text.splitlines():
         if code is not None:
             if line.strip().startswith("```"):
-                out.append("<pre><code>" + escape("\n".join(code)) + "</code></pre>")
+                out.append(tr("<pre><code>") + escape("\n".join(code)) + tr("</code></pre>"))
                 code = None
             else:
                 code.append(line)
@@ -398,7 +399,7 @@ def load_md(path: str) -> dict:
             continue
         para.append(line.strip())
     if code is not None:
-        out.append("<pre><code>" + escape("\n".join(code)) + "</code></pre>")
+        out.append(tr("<pre><code>") + escape("\n".join(code)) + tr("</code></pre>"))
     flush(); close_list()
     return {"kind": "document", "html": "".join(out), "warnings": [], "text_len": len(text)}
 
@@ -424,7 +425,7 @@ def load(path: str, fmt: str) -> dict:
         return load_txt(path)
     if fmt == "rtf":
         text = rtf_to_text(path)
-        return {"kind": "document", "html": f'<pre class="plain">{escape(text)}</pre>',
-                "warnings": ["Vista aproximada del RTF (sin formato). Instala LibreOffice "
-                             "para verlo con su formato."], "text_len": len(text)}
-    raise ValueError(f"Formato de documento no soportado: {fmt}")
+        return {"kind": "document", "html": tr("<pre class=\"plain\">{value}</pre>", value=escape(text)),
+                "warnings": [tr("Vista aproximada del RTF (sin formato). Instala LibreOffice "
+                             "para verlo con su formato.")], "text_len": len(text)}
+    raise ValueError(tr("Formato de documento no soportado: {fmt}", fmt=fmt))

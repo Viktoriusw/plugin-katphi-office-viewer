@@ -3,6 +3,7 @@
 // documento. Todo el texto de los documentos se inserta como datos
 // (textContent) salvo el HTML de documentos, que genera y escapa Python.
 
+const L = (s) => (window.KATPHI_I18N && window.KATPHI_I18N[s]) || s;  // textos traducidos (i18n.js)
 const token = decodeURIComponent(location.hash.slice(1));
 const $ = (sel) => document.querySelector(sel);
 let bridge = null;
@@ -94,7 +95,7 @@ function showState(text, withActions) {
   box.appendChild(el('div', '', text));
   if (withActions) {
     const actions = el('div', 'actions');
-    const ext = el('button', 'text-btn', 'Abrir con la aplicación del sistema');
+    const ext = el('button', 'text-btn', L('Abrir con la aplicación del sistema'));
     ext.addEventListener('click', () => bridge.openExternally(token));
     actions.appendChild(ext);
     box.appendChild(actions);
@@ -113,28 +114,28 @@ function baseToolbar() {
   $('#doc-name').textContent = meta.name || '';
   const left = $('#tb-left');
   left.querySelectorAll('.badge').forEach((b) => b.remove());
-  const label = { pdf: 'PDF', sheets: 'Hoja de cálculo', document: 'Documento', slides: 'Presentación' }[meta.family];
+  const label = { pdf: 'PDF', sheets: L('Hoja de cálculo'), document: L('Documento'), slides: L('Presentación') }[meta.family];
   if (label) left.appendChild(el('span', 'badge', (meta.fmt || '').toUpperCase() || label));
-  if (meta.readOnly) left.appendChild(el('span', 'badge', 'Solo lectura'));
+  if (meta.readOnly) left.appendChild(el('span', 'badge', L('Solo lectura')));
   // Sin edición para este tipo de documento: decirlo y llevar a la tienda
   const editCap = { sheets: 'sheets_edit', pdf: 'pdf_edit' }[meta.family];
   if (!meta.readOnly && !(editCap && caps.includes(editCap))) {
-    const ro = el('span', 'badge', 'Solo lectura');
+    const ro = el('span', 'badge', L('Solo lectura'));
     left.appendChild(ro);
     if (editCap) {
-      const store = el('button', 'text-btn upsell', 'Editar con Katphi Office');
-      store.title = 'La edición se instala con el plugin Katphi Office (premium) desde la tienda de plugins';
+      const store = el('button', 'text-btn upsell', L('Editar con Katphi Office'));
+      store.title = L('La edición se instala con el plugin Katphi Office (premium) desde la tienda de plugins');
       store.addEventListener('click', () => bridge.openStore());
       left.appendChild(store);
     } else {
-      ro.title = 'La edición de documentos de texto y presentaciones aún no está disponible';
+      ro.title = L('La edición de documentos de texto y presentaciones aún no está disponible');
     }
   }
   const right = $('#tb-right');
   right.replaceChildren(
-    btn('print', 'Imprimir (Ctrl+P)', doPrint),
-    btn('copy', 'Guardar una copia', () => bridge.saveCopy(token)),
-    btn('external', 'Abrir con la aplicación del sistema', () => bridge.openExternally(token)),
+    btn('print', L('Imprimir (Ctrl+P)'), doPrint),
+    btn('copy', L('Guardar una copia'), () => bridge.saveCopy(token)),
+    btn('external', L('Abrir con la aplicación del sistema'), () => bridge.openExternally(token)),
   );
   $('#tb-center').replaceChildren();
   $('#edit-bar').hidden = true;
@@ -143,11 +144,11 @@ function baseToolbar() {
 
 async function refresh() {
   meta = JSON.parse(await call('status', token));
-  document.title = (meta.name || 'Documento') + ' - Katphi Office';
-  if (meta.status === 'loading') { showState('Abriendo documento…'); return; }
+  document.title = (meta.name || L('Documento')) + ' - Katphi Office';
+  if (meta.status === 'loading') { showState(L('Abriendo documento…')); return; }
   if (meta.status === 'error') {
     $('#doc-name').textContent = meta.name || '';
-    showState(meta.error || 'No se pudo abrir el documento', true);
+    showState(meta.error || L('No se pudo abrir el documento'), true);
     return;
   }
   if (meta.version === shown) return;
@@ -158,7 +159,7 @@ async function refresh() {
   keyHandler = null;
   beforePrint = null;
   const resp = await fetch(`doc/${encodeURIComponent(token)}/model.json?v=${meta.version}`);
-  if (!resp.ok) { showState('No se pudo leer el documento', true); return; }
+  if (!resp.ok) { showState(L('No se pudo leer el documento'), true); return; }
   const model = await resp.json();
   setNotice(model.warnings);
   const content = $('#content');
@@ -171,7 +172,7 @@ async function refresh() {
     else if (model.kind === 'pdf') await renderPdf();
   } catch (e) {
     console.error(e);
-    showState('Error al mostrar el documento: ' + e.message, true);
+    showState(L('Error al mostrar el documento: ') + e.message, true);
   }
   document.body.dataset.ready = '1';
 }
@@ -197,9 +198,9 @@ function zoomControls(get, set) {
   const upd = () => { label.textContent = Math.round(get() * 100) + ' %'; };
   const center = $('#tb-center');
   center.append(
-    btn('zoomOut', 'Alejar', () => { set(Math.max(0.25, get() - 0.1)); upd(); }),
+    btn('zoomOut', L('Alejar'), () => { set(Math.max(0.25, get() - 0.1)); upd(); }),
     label,
-    btn('zoomIn', 'Acercar', () => { set(Math.min(4, get() + 0.1)); upd(); }),
+    btn('zoomIn', L('Acercar'), () => { set(Math.min(4, get() + 0.1)); upd(); }),
   );
   upd();
   return upd;
@@ -340,13 +341,13 @@ function renderSheets(model) {
     tabs.appendChild(b);
   }
   zoomControls(() => zoom, (z) => { zoom = z; const t = scroll.querySelector('table'); if (t) t.style.zoom = String(z); });
-  if (visible.length) show(visible[0][0]); else showState('El libro no tiene hojas visibles');
+  if (visible.length) show(visible[0][0]); else showState(L('El libro no tiene hojas visibles'));
 }
 
 // Editor de hojas (plugin premium office_suite, servido en suite/sheets/)
 async function renderSheetEditor() {
   setNotice([]);
-  showState('Abriendo el editor de hojas…');
+  showState(L('Abriendo el editor de hojas…'));
   const mod = await import('./suite/sheets/editor.js');
   $('#content').replaceChildren();
   const ctl = await mod.mountSheetEditor({
@@ -478,9 +479,9 @@ function renderSlides(model) {
   }
 
   $('#tb-center').append(
-    btn('prev', 'Diapositiva anterior', () => go(index - 1)), counter,
-    btn('next', 'Diapositiva siguiente', () => go(index + 1)), sep(),
-    btn('present', 'Presentar (F5)', present),
+    btn('prev', L('Diapositiva anterior'), () => go(index - 1)), counter,
+    btn('next', L('Diapositiva siguiente'), () => go(index + 1)), sep(),
+    btn('present', L('Presentar (F5)'), present),
   );
   keyHandler = (e) => {
     if (document.querySelector('.presenter')) return;
@@ -490,7 +491,7 @@ function renderSlides(model) {
   };
   document.addEventListener('keydown', keyHandler);
   new ResizeObserver(() => go(index)).observe(main);
-  if (model.slides.length) go(0); else showState('La presentación no tiene diapositivas');
+  if (model.slides.length) go(0); else showState(L('La presentación no tiene diapositivas'));
 }
 
 // ---------------------------------------------------------------- PDF
@@ -560,7 +561,7 @@ async function renderPdf() {
   eventBus.on('pagesinit', () => { viewer.currentScaleValue = 'page-width'; document.body.dataset.pdfPages = String(doc.numPages); });
 
   const findInput = el('input', 'tb-input');
-  findInput.placeholder = 'Buscar';
+  findInput.placeholder = L('Buscar');
   findInput.style.width = '140px';
   const find = (prev) => eventBus.dispatch('find', {
     source: null, type: 'again', query: findInput.value, caseSensitive: false,
@@ -568,11 +569,11 @@ async function renderPdf() {
   findInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') find(e.shiftKey); });
 
   $('#tb-center').append(
-    btn('prev', 'Página anterior', () => viewer.previousPage()), pageInput, total,
-    btn('next', 'Página siguiente', () => viewer.nextPage()), sep(),
+    btn('prev', L('Página anterior'), () => viewer.previousPage()), pageInput, total,
+    btn('next', L('Página siguiente'), () => viewer.nextPage()), sep(),
   );
   zoomControls(() => viewer.currentScale || 1, (z) => { viewer.currentScale = z; });
-  $('#tb-center').append(btn('fit', 'Ajustar al ancho', () => { viewer.currentScaleValue = 'page-width'; }),
+  $('#tb-center').append(btn('fit', L('Ajustar al ancho'), () => { viewer.currentScaleValue = 'page-width'; }),
     sep(), findInput);
 
   keyHandler = (e) => {
@@ -597,7 +598,7 @@ async function renderPdf() {
   }
 
   async function pageOp(op) {
-    if (dirty && !confirm('Hay cambios sin guardar en las anotaciones. Se guardarán antes de continuar. ¿Seguir?')) return;
+    if (dirty && !confirm(L('Hay cambios sin guardar en las anotaciones. Se guardarán antes de continuar. ¿Seguir?'))) return;
     if (dirty) await savePdf(false);
     const res = JSON.parse(await call('pdfPageOp', token, JSON.stringify(op)));
     if (!res.ok && res.error) alert(res.error);
@@ -605,14 +606,14 @@ async function renderPdf() {
 
   const bar = $('#edit-bar');
   bar.hidden = false;
-  bar.appendChild(el('span', 'title', 'Editar PDF'));
+  bar.appendChild(el('span', 'title', L('Editar PDF')));
   if (canEdit) {
     const modes = [
-      ['pointer', 'Seleccionar', AnnotationEditorType.NONE],
-      ['text', 'Añadir texto', AnnotationEditorType.FREETEXT],
-      ['ink', 'Dibujar o firmar a mano', AnnotationEditorType.INK],
-      ['highlight', 'Resaltar texto', AnnotationEditorType.HIGHLIGHT],
-      ['image', 'Insertar imagen o firma escaneada', AnnotationEditorType.STAMP],
+      ['pointer', L('Seleccionar'), AnnotationEditorType.NONE],
+      ['text', L('Añadir texto'), AnnotationEditorType.FREETEXT],
+      ['ink', L('Dibujar o firmar a mano'), AnnotationEditorType.INK],
+      ['highlight', L('Resaltar texto'), AnnotationEditorType.HIGHLIGHT],
+      ['image', L('Insertar imagen o firma escaneada'), AnnotationEditorType.STAMP],
     ];
     const buttons = [];
     for (const [ic, title, mode] of modes) {
@@ -625,20 +626,20 @@ async function renderPdf() {
     }
     buttons[0].classList.add('active');
     bar.append(sep(),
-      btn('save', 'Guardar (Ctrl+S)', () => savePdf(false)),
-      btn('saveAs', 'Guardar como…', () => savePdf(true)));
+      btn('save', L('Guardar (Ctrl+S)'), () => savePdf(false)),
+      btn('saveAs', L('Guardar como…'), () => savePdf(true)));
   }
   if (canPages) {
     bar.append(sep(),
-      btn('rotate', 'Girar la página actual', () => pageOp({ op: 'rotate', pages: [viewer.currentPageNumber], angle: 90 })),
-      btn('trash', 'Eliminar la página actual', () => {
+      btn('rotate', L('Girar la página actual'), () => pageOp({ op: 'rotate', pages: [viewer.currentPageNumber], angle: 90 })),
+      btn('trash', L('Eliminar la página actual'), () => {
         if (doc.numPages > 1 && confirm(`¿Eliminar la página ${viewer.currentPageNumber}?`))
           pageOp({ op: 'delete', pages: [viewer.currentPageNumber] });
       }),
-      btn('extract', 'Extraer páginas a un PDF nuevo', () => {
+      btn('extract', L('Extraer páginas a un PDF nuevo'), () => {
         const ranges = prompt(`Páginas a extraer (p. ej. 1-3,5). Total: ${doc.numPages}`, String(viewer.currentPageNumber));
         if (ranges) pageOp({ op: 'extract', ranges });
       }),
-      btn('merge', 'Añadir páginas de otros PDF al final', () => pageOp({ op: 'merge' })));
+      btn('merge', L('Añadir páginas de otros PDF al final'), () => pageOp({ op: 'merge' })));
   }
 }

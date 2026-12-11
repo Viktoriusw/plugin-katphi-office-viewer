@@ -8,6 +8,7 @@ macros y con tiempo máximo.
 """
 from __future__ import annotations
 
+from office_viewer_i18n import tr
 import glob
 import os
 import shutil
@@ -30,7 +31,7 @@ def find_soffice() -> str:
                      os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")):
             candidates.append(os.path.join(base, "LibreOffice", "program", "soffice.exe"))
     elif sys.platform == "darwin":
-        candidates.append("/Applications/LibreOffice.app/Contents/MacOS/soffice")
+        candidates.append(tr("/Applications/LibreOffice.app/Contents/MacOS/soffice"))
     else:
         candidates += ["/usr/lib/libreoffice/program/soffice", "/opt/libreoffice/program/soffice"]
         candidates += glob.glob("/opt/libreoffice*/program/soffice")
@@ -52,7 +53,7 @@ def convert(path: str, target_ext: str, out_dir: str = None) -> str:
     """Convierte con LibreOffice y devuelve la ruta del archivo nuevo."""
     soffice = find_soffice()
     if not soffice:
-        raise ConversionError("LibreOffice no está instalado")
+        raise ConversionError(tr("LibreOffice no está instalado"))
     target = target_ext.lstrip(".")
     out_dir = out_dir or tempfile.mkdtemp(prefix="katphi-office-")
     profile = tempfile.mkdtemp(prefix="katphi-lo-profile-")
@@ -67,7 +68,7 @@ def convert(path: str, target_ext: str, out_dir: str = None) -> str:
             proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                   timeout=TIMEOUT, creationflags=flags)
         except subprocess.TimeoutExpired as e:
-            raise ConversionError("LibreOffice tardó demasiado en convertir el archivo") from e
+            raise ConversionError(tr("LibreOffice tardó demasiado en convertir el archivo")) from e
         result = os.path.join(out_dir, Path(path).stem + "." + target)
         if proc.returncode != 0 or not os.path.isfile(result):
             err = (proc.stderr or b"").decode("utf-8", "replace")[-300:]
