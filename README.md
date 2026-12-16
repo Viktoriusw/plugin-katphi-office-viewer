@@ -9,7 +9,7 @@ Plugin gratuito para el navegador [Katphi](https://katphi.com).
 | Tipo | Gratuito (incluido en el navegador) |
 | Navegador mínimo | 3.6.0 |
 
-Abre PDF, documentos de Word y OpenDocument, hojas de cálculo y presentaciones en una pestaña de Katphi, sin salir del navegador y sin enviar nada a internet. Para editarlos, Katphi Office (premium).
+Abre PDF, documentos de Word y OpenDocument, hojas de cálculo y presentaciones en una pestaña de Katphi, sin salir del navegador y sin enviar nada a internet. Para editarlos, [Katphi Office](https://github.com/Viktoriusw/plugin-katphi-office-suite).
 
 ## Funciones
 

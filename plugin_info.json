@@ -1,14 +1,20 @@
 {
   "id": "office_viewer",
   "name": "Katphi Office (visor)",
-  "description": "Abre PDF, documentos de Word y OpenDocument, hojas de cálculo y presentaciones en una pestaña de Katphi, sin salir del navegador y sin enviar nada a internet. Para editarlos, Katphi Office (premium).",
+  "description": "Abre PDF, documentos de Word y OpenDocument, hojas de cálculo y presentaciones en una pestaña de Katphi, sin salir del navegador y sin enviar nada a internet. Para editarlos, Katphi Office.",
   "version": "1.0.0",
   "author": "Katphi Team",
   "category": "productivity",
-  "tags": ["office", "pdf", "docx", "xlsx", "pptx", "odt", "viewer"],
+  "tags": [
+    "office",
+    "pdf",
+    "docx",
+    "xlsx",
+    "pptx",
+    "odt",
+    "viewer"
+  ],
   "price": 0,
-  "currency": "USD",
-  "billing_cycle": "free",
   "trial_days": 0,
   "features": [
     "PDF con búsqueda, zoom y enlaces",
@@ -23,7 +29,10 @@
   "premium": false,
   "icon": "file-text",
   "screenshots": [],
-  "permissions": ["file_system", "ui_modification"],
+  "permissions": [
+    "file_system",
+    "ui_modification"
+  ],
   "min_browser_version": "3.6.0",
   "max_browser_version": "999.0.0",
   "changelog": {
